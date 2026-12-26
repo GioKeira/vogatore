@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Il lago</title>
+<meta name="claude:search" content="Simulatore di barca a remi per tablet: un lago illustrato al tramonto, una barca di legno e una rematrice che segue il ritmo di un vogatore Bluetooth. Ha percorsi, sorprese lungo la riva, storico delle uscite e una demo senza vogatore. Simile alle app di allenamento con percorsi virtuali.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3b1f3f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#3b1f3f;--panel:#3b1f3f;--ink:#fff6ea;--soft:#e9cfd3;--hot:#ffcf5c;--dark:#34152f;--line:#6b4468}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.45 Gabarito,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:52px;padding:10px 22px;border:0;border-radius:26px;background:var(--line);cursor:pointer;touch-action:manipulation}
+button.main{background:var(--hot);color:var(--dark);font-weight:800;font-size:22px;min-height:64px;padding:12px 36px;border-radius:32px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:center;gap:clamp(8px,3vw,40px);pointer-events:none}
+#hud div{background:#34152fd9;border-radius:22px;padding:8px clamp(12px,2.4vw,28px);text-align:center;flex:0 1 210px}
+#hud b{display:block;font-size:clamp(28px,6vw,60px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud span{font-size:clamp(14px,2vw,19px);color:var(--soft)}
+#bar{position:fixed;left:50%;transform:translateX(-50%);top:calc(28px + clamp(66px,12vw,104px));width:min(520px,80vw);height:10px;border-radius:5px;background:#34152f99;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--hot)}
+#say{position:fixed;left:50%;top:calc(52px + clamp(66px,12vw,104px));transform:translateX(-50%);width:max-content;max-width:88vw;background:#fff6ea;color:var(--dark);font-weight:700;font-size:clamp(18px,2.6vw,25px);padding:8px 24px;border-radius:24px;opacity:0;transition:opacity .5s;pointer-events:none;text-align:center}
+#say.on{opacity:1}
+#ctl{position:fixed;inset:auto 14px 14px;display:flex;justify-content:space-between;gap:10px;align-items:end;flex-wrap:wrap}
+#ctl button{background:#34152fe0}
+#demo{display:flex;gap:8px;flex-wrap:wrap}
+#demo [aria-pressed=true]{background:var(--hot);color:var(--dark);font-weight:800}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#home>*{pointer-events:auto}
+#home h1{font-size:clamp(34px,6vw,64px);line-height:1.05;font-weight:800;text-align:center;padding:clamp(16px,4vh,44px) 16px 0;color:#fff6ea;text-shadow:0 2px 18px #5a1f4a}
+#sheet{background:var(--panel);padding:18px max(16px,calc(50vw - 560px)) 20px;border-radius:28px 28px 0 0;display:grid;gap:14px}
+#routes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#routes button{border-radius:20px;text-align:left;padding:12px 16px;line-height:1.2;background:#54305a}
+#routes b{display:block;font-weight:700;font-size:20px}
+#routes span{font-size:16px;color:var(--soft)}
+#routes [aria-pressed=true]{background:#fff6ea;color:var(--dark)}
+#routes [aria-pressed=true] span{color:#6b3a5f}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row .push{margin-left:auto}
+#stat{flex:1 1 200px;font-size:17px;color:var(--soft)}
+.over{position:fixed;inset:0;background:#34152fcc;display:grid;place-items:center;padding:14px;overflow:auto}
+.card{background:#fff6ea;color:var(--dark);border-radius:28px;padding:26px clamp(18px,4vw,36px);width:min(680px,100%);display:grid;gap:16px}
+.card h2{font-size:clamp(28px,5vw,42px);line-height:1.05;font-weight:800}
+.card button:not(.main){background:#ecd9d3}
+.card label{display:grid;gap:4px;font-size:16px;color:#6b3a5f}
+.card input,.card select,.card textarea{min-height:50px;width:100%;font-size:18px;border:2px solid #d9bdb9;border-radius:14px;background:#fff;color:var(--dark);padding:8px 12px}
+.card input[type=color]{padding:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#msg{font-size:clamp(22px,3.6vw,30px);line-height:1.3;font-weight:700;white-space:pre-line;overflow-wrap:anywhere;color:#a02c5b}
+.nums{display:flex;flex-wrap:wrap;gap:8px 32px}.nums b{display:block;font-size:34px;line-height:1.1}
+#list{max-height:46vh;overflow:auto;display:grid;gap:2px;padding:0;margin:0;list-style:none}
+#list li{display:flex;flex-wrap:wrap;gap:4px 18px;padding:10px 0;border-bottom:2px solid #ecd9d3}
+#list b{flex:1 1 130px}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.4 monospace;background:#fff;border:2px solid #d9bdb9;border-radius:14px;padding:10px;height:34vh;overflow:auto;margin:0;user-select:text;-webkit-user-select:text}
+@media(max-width:760px){#routes{grid-template-columns:repeat(2,minmax(0,1fr))}#routes button{padding:10px 12px}#routes b{font-size:18px}}
+@media(max-height:560px){#routes span{display:none}#sheet{gap:8px;padding-block:10px}}
+@media(prefers-reduced-motion:reduce){#say{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Una donna rema su una barca di legno in mezzo a un lago"></canvas>
+
+<div id="home">
+  <h1 id="title">Il lago</h1>
+  <div id="sheet">
+    <div id="routes" role="group" aria-label="Percorso"></div>
+    <div class="row">
+      <button class="main" id="go">Collega</button>
+      <p id="stat" role="status">Dai un paio di colpi per accendere il vogatore, poi tocca Collega.</p>
+      <button id="bDemo">Prova la demo</button>
+      <button id="bHist">Uscite</button>
+      <button id="bSet">Personalizza</button>
+    </div>
+  </div>
+</div>
+
+<div id="ride" hidden>
+  <div id="hud"><div><b id="hT">0:00</b><span>tempo</span></div><div><b id="hD">0 m</b><span>distanza</span></div><div><b id="hS">0</b><span>colpi al minuto</span></div></div>
+  <div id="bar"><i></i></div>
+  <div id="ctl"><button id="bEnd">Fine</button>
+    <div id="demo" hidden></div></div>
+</div>
+<div id="say" role="status"></div>
+
+<div class="over" id="end" hidden><div class="card" role="dialog" aria-labelledby="eH">
+  <h2 id="eH">Arrivata!</h2><p id="msg"></p><div class="nums" id="eN"></div><p id="eR"></p>
+  <div class="row"><button class="main" id="bAgain">Torna al lago</button></div></div></div>
+
+<div class="over" id="hist" hidden><div class="card" role="dialog" aria-labelledby="hH">
+  <h2 id="hH">Le uscite</h2><p id="sum"></p><ul id="list"></ul>
+  <div class="row"><button data-close>Chiudi</button></div></div></div>
+
+<div class="over" id="set" hidden><div class="card" role="dialog" aria-labelledby="sH">
+  <h2 id="sH">Personalizza</h2>
+  <div class="grid">
+    <label>Nome <input id="s-nome" maxlength="18"></label>
+    <label>Nome della barca <input id="s-barca" maxlength="14"></label>
+    <label>Capelli <select id="s-taglio"><option value="corto">Corti</option><option value="caschetto">Caschetto</option><option value="lungo">Lunghi</option><option value="raccolto">Raccolti</option></select></label>
+    <label>Occhiali <select id="s-occhiali"><option value="no">No</option><option value="si">Sì</option></select></label>
+    <label>Colore capelli <input type="color" id="s-capelli"></label>
+    <label>Colore pelle <input type="color" id="s-pelle"></label>
+    <label>Colore maglia <input type="color" id="s-maglia"></label>
+  </div>
+  <label>Saluto all'arrivo <textarea id="s-saluto" rows="3" maxlength="300"></textarea></label>
+  <div class="row"><button class="main" id="bOk">Fatto</button><button id="bDiag">Prova collegamento</button></div></div></div>
+
+<div class="over" id="diag" hidden><div class="card" role="dialog" aria-labelledby="dH">
+  <h2 id="dH">Prova collegamento</h2>
+  <p>Mostra tutto quello che il vogatore trasmette. Collega, rema per mezzo minuto, poi copia il testo.</p>
+  <pre id="log" tabindex="0">Ancora niente.</pre>
+  <div class="row"><button class="main" id="bScan">Cerca</button><button id="bCopy">Copia</button><button data-close>Chiudi</button></div></div></div>
+
+<script id="core">
+// Rower Data (0x2AD1) dello standard Bluetooth FTMS. I campi mancanti restano fuori dal risultato.
+function parseRower(v) {
+  const o = {}; let i = 2;
+  if (v.byteLength < 2) return o;
+  const f = v.getUint16(0, true);
+  const get = n => {
+    if (i + n > v.byteLength) { i = 1e9; return null; }
+    let x = 0; for (let k = 0; k < n; k++) x += v.getUint8(i + k) * 2 ** (8 * k);
+    i += n; return x;
+  };
+  const put = (k, x) => { if (x !== null) o[k] = x; };
+  const sgn = x => x === null ? null : x > 32767 ? x - 65536 : x;
+  if (!(f & 1)) { const r = get(1); put('spm', r === null ? null : r / 2); put('strokes', get(2)); }
+  if (f & 2) get(1);
+  if (f & 4) put('dist', get(3));
+  if (f & 8) put('pace', get(2));
+  if (f & 16) get(2);
+  if (f & 32) put('watt', sgn(get(2)));
+  if (f & 64) get(2);
+  if (f & 128) get(2);
+  if (f & 256) { put('kcal', get(2)); get(2); get(1); }
+  if (f & 512) put('hr', get(1));
+  if (f & 1024) get(1);
+  if (f & 2048) put('elapsed', get(2));
+  return o;
+}
+
+// Trasforma i dati grezzi in un'uscita: parte da zero, regge azzeramenti e valori ripetuti.
+class Tracker {
+  constructor() { Object.assign(this, { dist: 0, strokes: 0, time: 0, spm: 0, speed: 0, watt: null, lastMove: -1e9, prev: {}, rate: 0, pace: 0, tD: 0 }); }
+  feed(d, t) {
+    const p = this.prev; let moved = false;
+    for (const k of ['dist', 'strokes']) {
+      if (d[k] == null) continue;
+      if (p[k] != null) {
+        const max = Math.max(60, (t - this.tD) * 8), dx = d[k] >= p[k] ? d[k] - p[k] : d[k];
+        if (dx > 0 && dx <= max) { this[k] += dx; moved = true; }
+      }
+      p[k] = d[k];
+    }
+    this.tD = t;
+    if (d.spm != null) this.rate = d.spm;
+    if (d.pace != null) this.pace = d.pace;
+    if (d.watt != null) this.watt = d.watt;
+    if (p.dist == null && p.strokes == null && (d.spm > 0 || d.pace > 0)) moved = true;
+    if (moved) this.lastMove = t;
+    this.live(t);
+  }
+  live(t) {
+    const on = t - this.lastMove < 4;
+    this.spm = on ? this.rate : 0;
+    this.speed = !on ? 0 : this.pace > 40 && this.pace < 2000 ? 500 / this.pace : this.rate * .1;
+    return on;
+  }
+  tick(dt, t) {
+    if (!this.live(t)) return;
+    this.time += dt;
+    if (this.prev.dist == null) this.dist += this.speed * dt;
+  }
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id), now = () => performance.now() / 1000;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('lago.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('lago.' + k, JSON.stringify(v)); } catch {} }
+};
+const cfg = { nome: 'Mamma', barca: 'Mamma', taglio: 'caschetto', occhiali: 'no', capelli: '#5b3a29', pelle: '#f0c3a0', maglia: '#d8344f', saluto: 'Bravissima, sei arrivata!', ...store.get('cfg', {}) };
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const metri = d => Math.floor(d).toLocaleString('it-IT') + ' m';
+
+/* ---------- percorsi ---------- */
+const SAY = { anatre: 'Le anatre con i piccoli!', cigni: 'Due cigni', pesce: 'Un pesce che salta!', mongolfiera: 'Guarda su, una mongolfiera', vela: 'Una barca a vela', airone: 'Un airone, sta pescando', faro: 'Ecco il faro', lanterne: 'Lanterne sull\'acqua' };
+const ROUTES = [
+  { id: 'lago', nome: 'Il laghetto', len: 500, info: '500 m, circa 3 minuti', pal: 0, ev: [[70, 'anatre'], [180, 'pesce'], [290, 'cigni'], [410, 'mongolfiera']] },
+  { id: 'faro', nome: 'Fino al faro', len: 1000, info: '1 km, circa 6 minuti', pal: 1, ev: [[90, 'vela'], [230, 'anatre'], [370, 'airone'], [510, 'mongolfiera'], [660, 'cigni'], [800, 'pesce'], [950, 'faro']] },
+  { id: 'sera', nome: 'La traversata', len: 2000, info: '2 km, circa 12 minuti', pal: 2, ev: [[120, 'cigni'], [300, 'lanterne'], [500, 'vela'], [700, 'pesce'], [900, 'faro'], [1100, 'anatre'], [1300, 'airone'], [1500, 'lanterne'], [1700, 'mongolfiera'], [1880, 'lanterne']] },
+  { id: 'libera', nome: 'Remata libera', len: 0, info: 'Quanto vuoi tu', pal: 0, ev: Array.from({ length: 120 }, (_, i) => [90 + i * 160, ['anatre', 'vela', 'cigni', 'pesce', 'mongolfiera', 'airone', 'faro'][i % 7]]) }
+];
+const PALS = [
+  { sky: ['#5b2a6e', '#c4476f', '#ff8a5c', '#ffd08a'], sun: '#fff0b8', sunY: .3, hill: ['#c96a7e', '#9a4672', '#6b3163'], water: ['#ffb27a', '#b9507a', '#4b2a5e'], land: '#4a2a50', leaf: ['#5a3560', '#6d3a5c', '#47305a'], haze: '#d9707a', lit: 0 },
+  { sky: ['#4aa3c7', '#8fd0d6', '#ffe0a8', '#fff0c9'], sun: '#fffbe0', sunY: .27, hill: ['#a9c9c4', '#76aaa6', '#4d8784'], water: ['#ffe9b5', '#6fbcc4', '#1f6d86'], land: '#4d7a4a', leaf: ['#3f7a4f', '#6a9a4a', '#2f6650'], haze: '#b9d9cc', lit: 0 },
+  { sky: ['#141a46', '#2f2f73', '#7a4a8c', '#f08a78'], sun: '#ffd9a0', sunY: .37, hill: ['#5a4583', '#3f3470', '#2a2558'], water: ['#e08a86', '#4a3f80', '#171a42'], land: '#1f1f48', leaf: ['#24264f', '#2d2a58', '#1c2148'], haze: '#54457f', lit: 1 }
+];
+
+/* ---------- scena ---------- */
+const cv = $('c'), c = cv.getContext('2d');
+let W = 0, H = 0, F = 0, HY = 0, pal = PALS[0], bg = null, sprites = {};
+const CAM = 1.4, K = 1.5; // altezza occhio; metri di scena per metro remato
+const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const P = (x, y, z) => [W / 2 + F * x / z, HY + F * (CAM - y) / z, F / z];
+const poly = (g, pts, fill) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } };
+const ell = (g, x, y, rx, ry, fill, r = 0) => { g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), r, 0, 7); g.fillStyle = fill; g.fill(); };
+const canvas = (w, h) => { const k = document.createElement('canvas'); k.width = Math.max(1, w); k.height = Math.max(1, h); return k; };
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)).join(',') + ')'; };
+
+function backdrop() {
+  bg = canvas(W, H); const g = bg.getContext('2d');
+  let gr = g.createLinearGradient(0, 0, 0, HY); pal.sky.forEach((s, i) => gr.addColorStop(i / 3, s));
+  g.fillStyle = gr; g.fillRect(0, 0, W, HY + 2);
+  if (pal.lit) for (let i = 0; i < 90; i++) { g.globalAlpha = .3 + hash(i, 3) * .6; ell(g, hash(i) * W, hash(i, 1) * HY * .55, 1.2, 1.2, '#fff'); }
+  g.globalAlpha = 1;
+  const sx = W * .69, sy = H * pal.sunY, r = Math.min(W, H) * .06;
+  gr = g.createRadialGradient(sx, sy, r * .6, sx, sy, r * 6); gr.addColorStop(0, pal.sun + 'cc'); gr.addColorStop(1, pal.sun + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, W, HY); ell(g, sx, sy, r, r, pal.sun);
+  for (let i = 0; i < 9; i++) { // nuvole a fasce
+    const x = hash(i, 7) * W, y = HY * (.25 + hash(i, 8) * .5), w = W * (.08 + hash(i, 9) * .13);
+    g.globalAlpha = .28; for (let j = 0; j < 4; j++) ell(g, x + (j - 1.5) * w * .42, y + (j % 2) * 5, w * .42, 5 + hash(i, j) * 8, pal.sky[3]);
+  }
+  g.globalAlpha = 1;
+  pal.hill.forEach((col, k) => {
+    g.beginPath(); g.moveTo(0, HY + 2);
+    for (let x = 0; x <= W + 8; x += 8) {
+      const u = x / Math.min(1100, W) * (1.5 + k * .9) + k * 9;
+      g.lineTo(x, HY - H * (.17 - k * .05) * (.5 + .3 * Math.sin(u * 2.1) + .16 * Math.sin(u * 5.3 + 1) + .06 * Math.abs(Math.sin(u * 11))));
+    }
+    g.lineTo(W, HY + 2); g.fillStyle = col; g.fill();
+  });
+  gr = g.createLinearGradient(0, HY, 0, H); pal.water.forEach((s, i) => gr.addColorStop([0, .3, 1][i], s));
+  g.fillStyle = gr; g.fillRect(0, HY, W, H - HY);
+  const m = canvas(W, HY), q = m.getContext('2d'); q.translate(0, HY); q.scale(1, -1); q.drawImage(bg, 0, 0, W, HY, 0, 0, W, HY); q.setTransform(1, 0, 0, 1, 0, 0);
+  q.globalCompositeOperation = 'destination-in'; gr = q.createLinearGradient(0, 0, 0, HY * .7); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#0000'); q.fillStyle = gr; q.fillRect(0, 0, W, HY);
+  g.globalAlpha = .35; g.drawImage(m, 0, HY);
+}
+
+/* alberi e case: disegnati una volta, 5 livelli di foschia */
+const DRAW = {
+  pino(g, l) { g.fillStyle = shade(l, -.35); g.fillRect(-.04, -.2, .08, .2); for (let i = 0; i < 4; i++) { const y = -.12 - i * .2, w = .25 - i * .05; poly(g, [[-w, y], [0, y - .34], [w, y]], shade(l, -.12 + i * .05)); } },
+  tondo(g, l) { g.fillStyle = shade(l, -.4); g.fillRect(-.035, -.4, .07, .4); [[-.15, -.5, .2], [.15, -.52, .2], [0, -.74, .23], [-.03, -.5, .22]].forEach(([x, y, r], i) => ell(g, x, y, r, r, shade(l, i * .05 - .05))); ell(g, .08, -.78, .1, .08, shade(l, .22)); },
+  cipresso(g, l) { ell(g, 0, -.5, .1, .5, shade(l, -.18)); ell(g, .025, -.5, .05, .42, shade(l, -.02)); },
+  cespuglio(g, l) { [[-.22, .16], [.2, .18], [0, .24]].forEach(([x, r], i) => ell(g, x, -r * .7, r, r, shade(l, i * .07))); },
+  casa(g, l) {
+    g.fillStyle = pal.lit ? '#6b5688' : '#f4dcc0'; g.fillRect(-.4, -.5, .8, .5);
+    poly(g, [[-.48, -.48], [-.02, -.84], [.48, -.48]], pal.lit ? '#3d2c55' : '#b8503c');
+    g.fillStyle = pal.lit || pal === PALS[0] ? '#ffdf8a' : '#5b7f8c'; g.fillRect(-.27, -.37, .14, .16); g.fillRect(.13, -.37, .14, .16);
+    g.fillStyle = '#6a3a35'; g.fillRect(-.06, -.28, .13, .28);
+  }
+};
+function makeSprites() {
+  sprites = {};
+  for (const [n, f] of Object.entries(DRAW)) pal.leaf.forEach((l, li) => {
+    sprites[n + li] = [0, .22, .42, .6, .75].map(a => {
+      const k = canvas(200, 200), g = k.getContext('2d'); g.translate(100, 196); g.scale(185, 185); f(g, l);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = pal.haze; g.fillRect(0, 0, 200, 200); return k;
+    });
+  });
+}
+const shore = (s, wz) => s * (9.5 + 2.2 * Math.sin(wz * .045 + s) + 1.2 * Math.sin(wz * .13 + s * 2));
+
+/* sorprese: coordinate in metri, y verso l'alto negativa */
+const line = (g, pts, w, col) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.lineWidth = w; g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+const swan = (g, x, d, k) => { g.save(); g.translate(x, 0); g.scale(d * k, k); ell(g, 0, .02, .55, .07, '#ffffff44'); ell(g, 0, -.2, .5, .22, '#fff'); poly(g, [[-.3, -.25], [-.68, -.46], [-.35, -.1]], '#fff'); ell(g, -.08, -.26, .3, .14, '#e8e2ee', -.15); line(g, [[.36, -.22], [.52, -.45], [.4, -.72], [.5, -.9]], .12, '#fff'); ell(g, .53, -.92, .1, .085, '#fff'); poly(g, [[.6, -.95], [.78, -.86], [.6, -.86]], '#f0812f'); ell(g, .56, -.94, .017, .017, '#222'); g.restore(); };
+const duck = (g, x, k, col, head) => { g.save(); g.translate(x, 0); g.scale(k, k); ell(g, 0, .02, .36, .05, '#ffffff44'); ell(g, 0, -.12, .32, .15, col); poly(g, [[-.24, -.15], [-.44, -.28], [-.22, -.05]], col); ell(g, .25, -.34, .12, .12, head); poly(g, [[.35, -.37], [.52, -.32], [.35, -.29]], '#f2a52f'); ell(g, .28, -.37, .02, .02, '#111'); g.restore(); };
+const SURP = {
+  anatre: { x: 3.6, f(g, t) { duck(g, 1.1, 1, '#8a5a3c', '#2f6b4f'); for (let i = 0; i < 4; i++) duck(g, .25 - i * .5, .5, '#f5cf55', '#f7d96b'); } },
+  cigni: { x: -3.8, f(g) { swan(g, -.7, 1, 1); swan(g, .9, -1, .92); } },
+  pesce: { x: 3.4, f(g, t) { const u = t % 2.2 / 1.1; if (u < 1) { const x = -1 + u * 2, y = -4 * u * (1 - u) * 1.3; g.save(); g.translate(x, y); g.rotate((u - .5) * 2); ell(g, 0, 0, .33, .12, '#cfe3ee'); poly(g, [[-.28, 0], [-.52, -.15], [-.52, .15]], '#8fb4c9'); ell(g, .22, -.03, .022, .022, '#222'); g.restore(); } ell(g, u < .5 ? -1 : 1, 0, .4, .06, '#ffffff66'); } },
+  vela: { x: -5.6, f(g, t) { g.rotate(Math.sin(t) * .03); poly(g, [[-1.5, -.5], [1.6, -.5], [1.1, 0], [-1.2, 0]], '#8c3b2e'); g.fillStyle = '#fff'; g.fillRect(-1.45, -.52, 3, .09); line(g, [[0, -.5], [0, -4.6]], .08, '#6b4630'); poly(g, [[.12, -4.5], [.12, -.8], [1.6, -.8]], '#fff6ea'); poly(g, [[-.12, -4.1], [-.12, -.8], [-1.3, -.8]], '#ffcf5c'); } },
+  airone: { x: 5.6, f(g) { [-.5, -.3, .5, .7, -.7].forEach((x, i) => line(g, [[x, 0], [x + .08, -.9 - i * .12]], .04, pal.lit ? '#3b3a6b' : '#7a7040')); line(g, [[-.05, 0], [-.05, -.7]], .04, '#d9a05a'); line(g, [[.1, 0], [.1, -.7]], .04, '#d9a05a'); ell(g, 0, -.88, .42, .18, '#a9b8c9', -.35); line(g, [[.3, -1], [.45, -1.25], [.3, -1.5], [.42, -1.72]], .09, '#dfe7ee'); ell(g, .46, -1.76, .1, .07, '#fff'); poly(g, [[.53, -1.8], [.92, -1.7], [.53, -1.71]], '#f0a03a'); line(g, [[.42, -1.8], [.18, -1.78]], .03, '#2d3b57'); } },
+  mongolfiera: { x: -7, y: 9, f(g, t) { g.translate(0, Math.sin(t * .6) * .3); g.scale(1.5, 1.5); poly(g, [[-1.35, -1.5], [1.35, -1.5], [.35, .2], [-.35, .2]], '#e8455f'); ell(g, 0, -2.1, 1.55, 1.6, '#e8455f'); ell(g, 0, -2.1, 1, 1.6, '#ffcf5c'); ell(g, 0, -2.1, .42, 1.6, '#fff6ea'); line(g, [[-.33, .2], [-.25, .8]], .04, '#5a3a2a'); line(g, [[.33, .2], [.25, .8]], .04, '#5a3a2a'); g.fillStyle = '#8a5a34'; g.fillRect(-.3, .8, .6, .42); } },
+  faro: { x: -10.5, f(g, t) { ell(g, 0, -.1, 3, .6, '#6d5f6b'); poly(g, [[-.95, -.3], [.95, -.3], [.6, -6], [-.6, -6]], '#fff6ea'); [[.88, -1.5, .8, -2.7], [.75, -3.9, .67, -5.1]].forEach(([a, y, b, z]) => poly(g, [[-a, y], [a, y], [b, z], [-b, z]], '#d8344f')); g.fillStyle = '#4a2f45'; g.fillRect(-.85, -6.15, 1.7, .2); g.fillStyle = '#ffe58a'; g.fillRect(-.45, -7, .9, .85); poly(g, [[-.65, -7], [0, -7.7], [.65, -7]], '#d8344f'); g.globalAlpha = .25 + .2 * Math.sin(t * 2); ell(g, 0, -6.6, 2.3, 2.3, '#ffe58a'); g.globalAlpha = 1; } },
+  lanterne: { x: 3.9, f(g, t) { for (let i = 0; i < 6; i++) { const x = (i - 2.5) * .85, y = Math.sin(t * 1.3 + i) * .03 - (i % 3) * .16; g.globalAlpha = .28; ell(g, x, y - .2, .55, .5, '#ffc45c'); ell(g, x, y + .12, .3, .1, '#ffc45c'); g.globalAlpha = 1; g.fillStyle = '#ffd98a'; g.fillRect(x - .15, y - .42, .3, .4); g.fillStyle = '#d8344f'; g.fillRect(x - .18, y - .05, .36, .07); } } }
+};
+function dock(z) { // arrivo: pontile con luci
+  const s = P(0, 0, z)[2], y = P(0, .35, z)[1], X = x => P(x, 0, z)[0], top = P(0, 4.6, z)[1];
+  for (const m of [-1, 1]) {
+    poly(c, [P(m * 3.6, .35, z), P(m * 12, .35, z), P(m * 12, .35, z + 2), P(m * 3.6, .35, z + 2)], '#a8714a');
+    c.fillStyle = '#6b4230'; c.fillRect(Math.min(X(m * 3.6), X(m * 12)), y, 8.4 * s, .14 * s);
+    c.fillRect(X(m * 3.6) - .09 * s, top, .18 * s, 4.7 * s);
+  }
+  c.beginPath(); c.moveTo(X(-3.6), top); c.quadraticCurveTo(X(0), top + 1.5 * s, X(3.6), top); c.lineWidth = .05 * s; c.strokeStyle = '#4a2a35'; c.stroke();
+  for (let i = 1; i < 12; i++) { const u = i / 12, bx = X(mix(-3.6, 3.6, u)), by = top + 3 * u * (1 - u) * s + .12 * s; c.globalAlpha = .3; ell(c, bx, by, .3 * s, .3 * s, '#ffe58a'); c.globalAlpha = 1; ell(c, bx, by, .11 * s, .13 * s, ['#ffe58a', '#ff8fa3', '#fff6ea'][i % 3]); }
+}
+
+/* stato visivo */
+const vis = { d: 0, v: 0, ph: .62, n: 0, rate: 0, rings: [], said: {} };
+let route = ROUTES[0], ride = null;
+
+function water(t, off) {
+  const sx = W * .69; c.fillStyle = pal.sun; // riflesso del sole
+  for (let i = 0; i < 34; i++) { const u = i / 34, y = HY + 3 + (H - HY) * u * u * .8, w = (10 + 90 * u) * (.5 + .5 * Math.sin(t * 1.7 + i * 2.3)); c.globalAlpha = .5 * (1 - u); c.fillRect(sx - w / 2 + Math.sin(t + i * 1.7) * 9 * u, y, w, 1.5 + 4 * u); }
+  c.fillStyle = '#fff';
+  for (let i = 0; i < 130; i++) { // increspature che scorrono verso di noi
+    const span = 46, z = 2.3 + ((hash(i, 21) * span - off) % span + span) % span, x = (hash(i, 22) - .5) * (4 + z * 1.7), p = P(x, 0, z), w = (.3 + hash(i, 23) * .7) * p[2];
+    c.globalAlpha = .2 * clamp(1.2 - z / span, 0, 1); c.beginPath(); c.ellipse(p[0], p[1], w / 2, Math.max(.7, .022 * p[2]), 0, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+function banks(t, off) {
+  for (const s of [-1, 1]) for (const [k, col, a] of [[.9, pal.land, .35], [1, pal.land, 1]]) {
+    const pts = []; for (let z = 120; z > 5.5; z *= .93) pts.push(P(shore(s, off + z) * k, 0, z));
+    const e = s < 0 ? Math.min(-5, pts.at(-1)[0]) : Math.max(W + 5, pts.at(-1)[0]);
+    pts.push([e, pts.at(-1)[1]], [e, HY - 3], [pts[0][0], HY - 3]); c.globalAlpha = a; poly(c, pts, col);
+  }
+  c.globalAlpha = 1;
+}
+function things(t, off) {
+  const L = [], step = 2.6, i0 = Math.floor((off + 6) / step), i1 = Math.floor((off + 112) / step);
+  for (let i = i0; i <= i1; i++) for (const s of [-1, 1]) {
+    const h = hash(i, s), wz = i * step, z = wz - off, n = h < .3 ? 'pino' : h < .55 ? 'tondo' : h < .68 ? 'cipresso' : h < .93 ? 'cespuglio' : 'casa';
+    if (z < 5.5) continue;
+    L.push([z, () => {
+      const p = P(shore(s, wz) + s * (n === 'cespuglio' ? .8 : 1.8 + hash(i, s + 5) * 8), .12, z), m = { pino: 6.5, tondo: 5, cipresso: 6.5, cespuglio: 2, casa: 4.8 }[n] * (.8 + hash(i, s + 9) * .45) * p[2], q = m * 200 / 185;
+      if (p[0] + q < 0 || p[0] - q > W) return;
+      c.drawImage(sprites[n + Math.floor(hash(i, s + 3) * 2.99)][clamp(Math.floor((z - 12) / 20), 0, 4)], p[0] - q / 2, p[1] - q * .98, q, q);
+    }]);
+  }
+  for (const [d, n] of route.ev) {
+    const z = d * K - off + 4; if (z < 3 || z > 95) continue; const S = SURP[n];
+    if (ride && z < 34 && !vis.said[d]) { vis.said[d] = 1; say(SAY[n]); }
+    L.push([z, () => { const p = P(S.x, S.y || 0, z); c.save(); c.globalAlpha = clamp((95 - z) / 25, 0, 1); c.translate(p[0], p[1]); c.scale(p[2], p[2]); c.globalAlpha = 1; S.f(c, t); c.restore(); }]);
+  }
+  if (route.len) { const z = route.len * K - off + 13; if (z > 3 && z < 110) L.push([z, () => dock(z)]); }
+  L.sort((a, b) => b[0] - a[0]).forEach(o => o[1]());
+}
+
+/* barca: poppa verso di noi. Chi rema guarda verso poppa, quindi la vediamo in viso. */
+const SECT = [[3, .43, .46], [3.4, .55, .42], [3.9, .64, .4], [4.5, .65, .4], [5.1, .57, .43], [5.7, .38, .5], [6.2, .16, .58], [6.4, .02, .62]];
+function stroke(ph) { // 0-.4 passata in acqua, .4-1 ripresa
+  const D = .4, e = ph < D ? .5 - .5 * Math.cos(Math.PI * ph / D) : .5 + .5 * Math.cos(Math.PI * (ph - D) / (1 - D));
+  const lift = ph < D ? 0 : Math.sin(Math.PI * clamp((ph - D) / (1 - D), 0, 1)) ** .5;
+  return { e, lift, th: mix(.85, -.62, e) };
+}
+function boat(t) {
+  const { e, lift, th } = stroke(vis.ph), bob = Math.sin(t * 1.1) * .012 + (vis.rate > 0 ? Math.sin(vis.ph * 6.283) * .012 : 0);
+  const Q = (x, y, z) => P(x, y + bob, z), wood = '#a55f35';
+  { const p = Q(0, 0, 4.4); c.globalAlpha = .28; ell(c, p[0], P(0, 0, 3.7)[1], .95 * F / 3.7, .2 * F / 3.7, '#1a0d25'); c.globalAlpha = 1; }
+  for (const m of [-1, 1]) for (let i = SECT.length - 1; i > 0; i--) { const [z, w, h] = SECT[i], [z2, w2, h2] = SECT[i - 1]; poly(c, [Q(m * w, h, z), Q(m * w2, h2, z2), Q(m * w2 * .8, -.03, z2), Q(m * w * .8, -.03, z)], shade(wood, m > 0 ? -.1 : -.3)); }
+  const rim = [...SECT.map(([z, w, h]) => Q(-w, h, z)), ...SECT.slice().reverse().map(([z, w, h]) => Q(w, h, z))];
+  poly(c, rim, '#6e3c24'); c.save(); poly(c, rim); c.clip();
+  poly(c, [Q(-.4, .1, 3), Q(-.46, .1, 4.4), Q(0, .15, 6.2), Q(.46, .1, 4.4), Q(.4, .1, 3)], '#8c5030');
+  for (let x = -.3; x <= .31; x += .15) line(c, [Q(x, .11, 3).slice(0, 2), Q(x * .5, .13, 5.9).slice(0, 2)], 1.5, '#6e3c24');
+  c.restore();
+  poly(c, [Q(-.55, .36, 5.2), Q(.55, .36, 5.2), Q(.6, .36, 4.95), Q(-.6, .36, 4.95)], '#c98250');
+  poly(c, [Q(-.63, .34, 4.65), Q(.63, .34, 4.65), Q(.63, .34, 4.3), Q(-.63, .34, 4.3)], '#d08b58');
+  line(c, rim.map(p => p.slice(0, 2)), .05 * F / 4.4, '#d9985f');
+  // remi
+  const PV = [.64, .47, 4.02], tan = mix(-.33, -.09, lift), ct = Math.cos(th), st = Math.sin(th), hands = [];
+  for (const m of [-1, 1]) {
+    const at = r => [m * (PV[0] + ct * r), PV[1] + tan * r, PV[2] + st * r], a = Q(...at(-.6)), b = Q(...at(1.35)), z = at(1.35)[2], tip = Q(...at(1.85));
+    hands.push(at(-.55));
+    line(c, [a.slice(0, 2), b.slice(0, 2)], .05 * F / PV[2], '#e8b988'); line(c, [a.slice(0, 2), Q(...at(-.42)).slice(0, 2)], .06 * F / PV[2], '#4a2a24');
+    const h = .1 * F / z, dx = tip[0] - b[0], dy = tip[1] - b[1], q = lift > .35 ? .35 : 1;
+    c.save(); if (lift < .15) { c.beginPath(); c.rect(0, 0, W, P(0, 0, at(1.6)[2])[1] + h * .35); c.clip(); }
+    poly(c, [[b[0], b[1] - h * .3 * q], [b[0] + dx * .3, b[1] + dy * .3 - h * q], [tip[0], tip[1] - h * q], [tip[0], tip[1] + h * q], [b[0] + dx * .3, b[1] + dy * .3 + h * q], [b[0], b[1] + h * .3 * q]], cfg.maglia); c.restore();
+    const pv = Q(m * PV[0], PV[1], PV[2]); ell(c, pv[0], pv[1], .045 * pv[2], .06 * pv[2], '#3a2a35');
+    vis['blade' + m] = at(1.65);
+  }
+  person(Q, e, hands, t);
+  // specchio di poppa col nome
+  const [z, w, h] = SECT[0], q = [Q(-w, h, z), Q(w, h, z), Q(w * .8, -.05, z), Q(-w * .8, -.05, z)]; poly(c, q, wood);
+  for (const y of [.13, .3]) line(c, [Q(-w * .9, y, z).slice(0, 2), Q(w * .9, y, z).slice(0, 2)], 1.5, '#7c4225');
+  line(c, [q[0].slice(0, 2), q[1].slice(0, 2)], .05 * F / z, '#d9985f');
+  const n = Q(0, .215, z); c.fillStyle = '#fff6ea'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${.15 * n[2]}px Gabarito,"Trebuchet MS",sans-serif`; c.fillText(cfg.barca, n[0], n[1], w * 1.6 * n[2]);
+}
+function person(Q, e, hands, t) {
+  const zs = mix(4.36, 4.5, e), lean = mix(-.3, .14, e), hy = .42, sy = hy + .5 * Math.cos(lean), sz = zs + .5 * Math.sin(lean), top = cfg.maglia;
+  const S = (x, y, z) => Q(x, y, z).slice(0, 2), u = F / sz;
+  // busto
+  const a = Q(0, hy, zs), b = Q(0, sy, sz), ua = a[2], ub = b[2];
+  c.beginPath(); c.moveTo(a[0] - .17 * ua, a[1] + .04 * ua); c.quadraticCurveTo(a[0] - .15 * ua, (a[1] + b[1]) / 2, b[0] - .21 * ub, b[1] + .05 * ub); c.quadraticCurveTo(b[0] - .19 * ub, b[1] - .035 * ub, b[0] - .06 * ub, b[1] - .05 * ub); c.lineTo(b[0] + .06 * ub, b[1] - .05 * ub); c.quadraticCurveTo(b[0] + .19 * ub, b[1] - .035 * ub, b[0] + .21 * ub, b[1] + .05 * ub); c.quadraticCurveTo(a[0] + .15 * ua, (a[1] + b[1]) / 2, a[0] + .17 * ua, a[1] + .04 * ua); c.closePath(); c.fillStyle = top; c.fill();
+  c.save(); c.clip(); c.globalAlpha = .16; ell(c, b[0] - .2 * ub, (a[1] + b[1]) / 2, .13 * ub, .4 * ub, '#000'); c.globalAlpha = .5; for (const y of [.2, .3]) { c.fillStyle = '#fff6ea'; c.fillRect(b[0] - ub, b[1] + y * ub, 2 * ub, .035 * ub); } c.restore();
+  // gambe
+  for (const m of [-1, 1]) { const kn = [m * .17, mix(.68, .5, e), zs - mix(.36, .5, e)]; line(c, [S(m * .1, hy, zs - .05), S(...kn)], .15 * u, '#2f3f63'); line(c, [S(...kn), S(m * .15, .17, 3.6)], .12 * u, '#3a4c75'); }
+  head(b[0], b[1] - .2 * ub, .15 * ub, t);
+  // braccia
+  [-1, 1].forEach((m, i) => {
+    const h = hands[i], s = [m * .19, sy - .04, sz], d = Math.hypot(h[0] - s[0], h[1] - s[1], h[2] - s[2]), k = Math.sqrt(Math.max(0, .36 ** 2 - (d / 2) ** 2));
+    const el = [(h[0] + s[0]) / 2 + m * k * .75, (h[1] + s[1]) / 2 - k * .6, (h[2] + s[2]) / 2 + k * .1];
+    line(c, [S(...s), S(...el), S(...h)], .1 * u, shade(top, -.1)); const p = Q(...h); ell(c, p[0], p[1], .055 * p[2], .05 * p[2], cfg.pelle);
+  });
+}
+function head(x, y, r, t) {
+  const h = cfg.capelli, sk = cfg.pelle, T = cfg.taglio; c.save(); c.translate(x, y); c.scale(r, r);
+  if (T === 'lungo') { c.beginPath(); c.moveTo(-1.08, -.2); c.quadraticCurveTo(-1.4, 1.4, -.95, 2); c.lineTo(.95, 2); c.quadraticCurveTo(1.4, 1.4, 1.08, -.2); c.fillStyle = shade(h, -.15); c.fill(); }
+  if (T === 'caschetto') { c.beginPath(); c.moveTo(-1.08, -.2); c.quadraticCurveTo(-1.32, .8, -1, 1.02); c.lineTo(1, 1.02); c.quadraticCurveTo(1.32, .8, 1.08, -.2); c.fillStyle = shade(h, -.15); c.fill(); }
+  if (T === 'raccolto') ell(c, 0, -1.22, .46, .4, shade(h, -.1));
+  ell(c, 0, -.12, 1.1, 1.08, h);
+  c.fillStyle = shade(sk, -.1); c.fillRect(-.3, .7, .6, .6);
+  ell(c, 0, .08, .9, .98, sk);
+  c.beginPath(); c.moveTo(-1.04, .12); c.bezierCurveTo(-1.02, -1.25, 1.02, -1.25, 1.04, .12); c.bezierCurveTo(.9, -.3, .5, -.62, -.12, -.68); c.bezierCurveTo(-.55, -.55, -.88, -.3, -1.04, .12); c.fillStyle = h; c.fill();
+  if (T === 'lungo' || T === 'caschetto') for (const m of [-1, 1]) ell(c, m * .98, .35, .17, .62, h);
+  c.globalAlpha = .35; for (const m of [-1, 1]) ell(c, m * .52, .4, .17, .11, '#e8566a'); c.globalAlpha = 1;
+  const shut = t % 4.3 < .13;
+  for (const m of [-1, 1]) { ell(c, m * .34, .1, .09, shut ? .02 : .115, '#33202a'); if (!shut) ell(c, m * .34 + .03, .06, .03, .035, '#fff'); line(c, [[m * .47, -.17], [m * .24, -.2]], .06, shade(h, -.2)); }
+  if (cfg.occhiali === 'si') { for (const m of [-1, 1]) { c.beginPath(); c.ellipse(m * .36, .11, .27, .23, 0, 0, 7); c.lineWidth = .06; c.strokeStyle = '#4a2338'; c.stroke(); } line(c, [[-.09, .08], [.09, .08]], .06, '#4a2338'); }
+  c.beginPath(); c.arc(0, .33, .3, .25, Math.PI - .25); c.lineWidth = .075; c.strokeStyle = '#a8324a'; c.lineCap = 'round'; c.stroke();
+  c.restore();
+}
+function rings(dt) {
+  for (const r of vis.rings) { r.a += dt; r.z -= vis.v * K * dt; }
+  vis.rings = vis.rings.filter(r => r.a < 2.4 && r.z > 1.8);
+  for (const r of vis.rings) { const p = P(r.x, 0, r.z), k = (.12 + r.a * .3) * p[2]; c.globalAlpha = .55 * (1 - r.a / 2.4); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.beginPath(); c.ellipse(p[0], p[1], k, k * .27, 0, 0, 7); c.stroke(); }
+  if (vis.v > .3) { c.lineWidth = 3; c.strokeStyle = '#fff'; for (const m of [-1, 1]) for (let j = 0; j < 3; j++) { c.globalAlpha = clamp(vis.v / 4, 0, .55) * (1 - j * .28); const a = P(m * (.5 + j * .12), 0, 3.6 - j * .15), b = P(m * (.95 + j * .3), 0, 2.4); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
+  c.globalAlpha = 1;
+}
+
+let lastT = now();
+function frame() {
+  const t = now(), dt = Math.min(.1, t - lastT); lastT = t; step(dt, t); draw(dt, t); requestAnimationFrame(frame);
+}
+function step(dt, t) {
+  let rate = 0, sp = 0;
+  if (ride) {
+    if (ride.demo) sim(dt, t);
+    ride.k.tick(dt, t); rate = ride.k.spm; sp = ride.k.speed;
+    const miss = ride.k.dist - vis.d; if (miss > 60) vis.d = ride.k.dist - 5; else vis.d += Math.max(0, vis.v + clamp(miss * .4, -vis.v, 1.5)) * dt;
+    hud(); if (route.len && ride.k.dist >= route.len) finish(true);
+    if (ride && t - ride.saved > 8) { ride.saved = t; if (!ride.demo) store.set('corrente', record()); }
+  }
+  if (coast) vis.d += vis.v * dt;
+  vis.v += (sp - vis.v) * (1 - Math.exp(-dt / (sp > vis.v ? 1 : 2.2)));
+  vis.rate += (rate - vis.rate) * (1 - Math.exp(-dt / .6));
+  // da ferma completa la ripresa e si ferma con i remi fuori dall'acqua
+  const was = vis.ph; let adv = vis.rate / 60 * dt;
+  if (rate > 0 && ride) adv *= 1 + clamp((ride.k.strokes - ride.s0 - vis.n) * .15, -.25, .35);
+  if (rate === 0) adv = Math.abs(vis.ph - .7) < .02 ? 0 : Math.max(adv, dt * .22);
+  vis.ph += adv; if (vis.ph >= 1) { vis.ph -= 1; vis.n++; }
+  if (vis.ph < was || (was < .4 && vis.ph >= .4)) for (const m of [-1, 1]) if (vis['blade' + m]) vis.rings.push({ x: vis['blade' + m][0], z: vis['blade' + m][2], a: 0 });
+}
+function draw(dt, t) { if (!bg) return; const off = vis.d * K; c.drawImage(bg, 0, 0); water(t, off); banks(t, off); things(t, off); rings(dt); boat(t); }
+function resize() {
+  const r = Math.min(devicePixelRatio || 1, 1.5, 1700 / innerWidth); W = cv.width = Math.round(innerWidth * r); H = cv.height = Math.round(innerHeight * r);
+  F = Math.min(H * 1.06, W * .92); HY = Math.round(H * .43); backdrop();
+}
+function setPal() { pal = PALS[route.pal]; makeSprites(); resize(); }
+
+/* ---------- uscita ---------- */
+let sayT; function say(s) { $('say').textContent = s; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 4500); }
+function hud() { const k = ride.k; $('hT').textContent = mmss(k.time); $('hD').textContent = metri(k.dist); $('hS').textContent = Math.round(k.spm); $('bar').firstElementChild.style.width = route.len ? clamp(k.dist / route.len, 0, 1) * 100 + '%' : 0; }
+let lock = null; const wake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (ride && document.visibilityState === 'visible') wake(); });
+function start(demo) {
+  ride = { demo, k: new Tracker(), s0: 0, saved: now(), date: Date.now(), eff: 1, sd: 0, ss: 0, ph: 0, next: 0 };
+  Object.assign(vis, { d: 0, n: 0, said: {}, rings: [] });
+  $('home').hidden = true; $('ride').hidden = false; $('demo').hidden = !demo; $('bar').hidden = !route.len; pressDemo(); wake();
+  if (!demo) { try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {} }
+  say(demo ? 'Demo: scegli il ritmo qui sotto' : 'Quando vuoi, rema!');
+}
+const record = () => ({ date: ride.date, route: route.nome, d: Math.round(ride.k.dist), t: Math.round(ride.k.time), s: ride.k.strokes });
+function saveRide(r) { const l = store.get('uscite', []); if (r && r.d >= 20 && !l.some(x => x.date === r.date)) { l.push(r); store.set('uscite', l.slice(-500)); } store.set('corrente', null); }
+let coast = false;
+function finish(done) {
+  const r = record(), old = store.get('uscite', []), demo = ride.demo; if (!demo) saveRide(r); ride = null; coast = done; if (done) vis.d = Math.min(vis.d, route.len);
+  $('ride').hidden = true; lock?.release?.().catch(() => {}); lock = null;
+  if (r.d < 20) return home();
+  $('eH').textContent = done ? 'Arrivata!' : 'Bella uscita!'; $('msg').textContent = cfg.saluto;
+  $('eN').replaceChildren(...[[metri(r.d), 'distanza'], [mmss(r.t), 'tempo'], [r.t ? Math.round(r.s / r.t * 60) : 0, 'colpi al minuto']].map(([a, b]) => { const e = document.createElement('div'), n = document.createElement('b'); n.textContent = a; e.append(n, b); return e; }));
+  $('eR').textContent = demo ? 'Era una demo: questa uscita non viene salvata.' : old.length && r.d > Math.max(...old.map(x => x.d)) ? 'È la tua uscita più lunga finora.' : 'Uscita salvata sul tablet.';
+  if (done) say('Eccoti al pontile!');
+  setTimeout(() => { $('end').hidden = false; $('bAgain').focus(); }, done ? 3600 : 0);
+}
+function home() { coast = false; $('end').hidden = true; $('home').hidden = false; $('ride').hidden = true; Object.assign(vis, { d: 0, v: 0 }); ui(); }
+
+/* demo: un vogatore finto che passa dalla stessa strada di quello vero */
+const EFF = [['Ferma', 0, 0], ['Piano', 19, 2], ['Allegra', 24, 2.8], ['Forte', 29, 3.5]];
+function sim(dt, t) {
+  const [, spm, v] = EFF[ride.eff]; ride.sd += v * dt; ride.ph += spm / 60 * dt; if (ride.ph >= 1) { ride.ph -= 1; ride.ss++; }
+  if (t > ride.next) { ride.next = t + .5; ride.k.feed({ spm, strokes: ride.ss, dist: Math.floor(ride.sd), pace: v ? Math.round(500 / v) : 0 }, t); }
+}
+EFF.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { ride.eff = i; pressDemo(); }; $('demo').append(b); });
+{ const b = document.createElement('button'); b.textContent = 'Avanti 100 m'; b.onclick = () => { ride.k.dist += 100; }; $('demo').append(b); }
+const pressDemo = () => [...$('demo').children].forEach((b, i) => { if (i < 4) b.setAttribute('aria-pressed', ride?.eff === i); });
+
+/* ---------- Bluetooth ---------- */
+const FTMS = 0x1826, ROWER = 0x2ad1, CTRL = 0x2ad9;
+const EXTRA = [FTMS, 0x180a, 0x180d, 0x180f, 0x1816, 0x1818, 0xfff0, 0xffe0, 0xfee0, 0xfee7, '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'ce060000-43e5-11e4-916c-0800200c9a66'];
+let dev = null, linked = false;
+const stat = s => { $('stat').textContent = s; };
+const embedded = window.top !== window;
+const noBT = () => embedded ? 'Questa è l\'anteprima: il Bluetooth funziona solo dalla pagina sul tuo indirizzo. Qui c\'è la demo.' : !navigator.bluetooth ? 'Questo browser non ha il Bluetooth. Apri la pagina con Chrome su Android.' : '';
+const why = e => e.name === 'NotFoundError' ? 'Nessun vogatore scelto. Dai due colpi per svegliarlo, chiudi le altre app collegate e riprova.' : e.name === 'SecurityError' ? 'Il browser blocca il Bluetooth su questa pagina.' : 'Collegamento non riuscito. Avvicina il tablet, dai due colpi e riprova.';
+function onRower(e) { const d = parseRower(e.target.value); if (ride && !ride.demo) ride.k.feed(d, now()); }
+async function link() {
+  const g = await dev.gatt.connect(); let s;
+  try { s = await g.getPrimaryService(FTMS); } catch { throw Object.assign(new Error(), { name: 'NoFTMS' }); }
+  const ch = await s.getCharacteristic(ROWER); ch.oncharacteristicvaluechanged = onRower; await ch.startNotifications();
+  try { const k = await s.getCharacteristic(CTRL); await k.startNotifications(); await k.writeValueWithResponse(Uint8Array.of(0)); await k.writeValueWithResponse(Uint8Array.of(7)); } catch {} // alcuni monitor trasmettono solo dopo "inizia"
+  linked = true; ui();
+}
+async function retry() {
+  linked = false; ui(); if (ride && !ride.demo) say('Segnale perso, mi ricollego');
+  for (let i = 0; i < 12 && dev; i++) { await new Promise(r => setTimeout(r, Math.min(1000 * (i + 1), 5000))); try { await link(); if (ride && !ride.demo) say('Di nuovo collegata'); return; } catch {} }
+  if (ride && !ride.demo) say('Non trovo il vogatore. Tocca Fine: l\'uscita è salva.'); stat('Vogatore non trovato. Tocca Collega.');
+}
+async function connect() {
+  const no = noBT(); if (no) return stat(no);
+  $('go').disabled = true;
+  try {
+    stat('Scegli il vogatore dalla lista.');
+    const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }], optionalServices: EXTRA });
+    if (dev !== d) d.addEventListener('gattserverdisconnected', () => { if (dev === d && linked) retry(); });
+    dev = d; stat('Mi collego…'); await link();
+  } catch (e) { stat(e.name === 'NoFTMS' ? 'Collegato, ma parla un\'altra lingua. Vai in Personalizza, poi Prova collegamento.' : why(e)); }
+  $('go').disabled = false;
+}
+/* prova collegamento: elenca tutto e registra i dati grezzi */
+let logs = []; const log = s => { logs.push(s); if (logs.length > 600) logs.splice(300, 1); $('log').textContent = logs.join('\n'); $('log').scrollTop = 1e9; };
+const hex = v => [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)].map(b => b.toString(16).padStart(2, '0')).join(' ');
+async function scan() {
+  logs = []; const no = noBT(); if (no) return log(no);
+  try {
+    const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: EXTRA }); log('Dispositivo: ' + (d.name || 'senza nome'));
+    const old = dev; dev = null; linked = false; if (old && old !== d) old.gatt.disconnect(); ui();
+    const g = await d.gatt.connect(), t0 = now(), ss = await g.getPrimaryServices(); log('Servizi leggibili: ' + ss.length);
+    for (const s of ss) {
+      log('Servizio ' + s.uuid);
+      for (const ch of await s.getCharacteristics()) {
+        const p = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => ch.properties[k]); log('  ' + ch.uuid + ' [' + p + ']');
+        // il numero di serie non serve alla prova
+        if (ch.properties.read && !ch.uuid.startsWith('00002a25')) try { log('    = ' + hex(await ch.readValue())); } catch {}
+        if (ch.properties.notify || ch.properties.indicate) try {
+          ch.oncharacteristicvaluechanged = e => { const v = e.target.value, r = ch.uuid.startsWith('00002ad1') ? '  ' + JSON.stringify(parseRower(v)) : ''; log((now() - t0).toFixed(1) + 's ' + ch.uuid.slice(4, 8) + ': ' + hex(v) + r); }; await ch.startNotifications();
+        } catch (e) { log('    ascolto non riuscito: ' + e.name); }
+      }
+    }
+    try { const k = await (await g.getPrimaryService(FTMS)).getCharacteristic(CTRL); await k.writeValueWithResponse(Uint8Array.of(0)); await k.writeValueWithResponse(Uint8Array.of(7)); } catch {}
+    log('Ora rema per mezzo minuto.');
+  } catch (e) { log('Errore: ' + e.name + '. ' + why(e)); }
+}
+
+/* ---------- interfaccia ---------- */
+function ui() {
+  $('title').textContent = 'Il lago di ' + (cfg.nome.trim() || 'casa'); $('go').textContent = linked ? 'Rema' : 'Collega'; if (linked) stat('Vogatore collegato.');
+  [...$('routes').children].forEach((b, i) => b.setAttribute('aria-pressed', ROUTES[i] === route));
+}
+ROUTES.forEach(r => { const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('span'); n.textContent = r.nome; i.textContent = r.info; b.append(n, i); b.onclick = () => { route = r; store.set('percorso', r.id); setPal(); ui(); }; $('routes').append(b); });
+$('go').onclick = () => linked ? start(false) : connect();
+$('bDemo').onclick = () => start(true); $('bEnd').onclick = () => finish(false); $('bAgain').onclick = home;
+$('bSet').onclick = () => { $('set').hidden = false; }; $('bOk').onclick = () => { $('set').hidden = true; ui(); };
+$('bDiag').onclick = () => { $('set').hidden = true; $('diag').hidden = false; }; $('bScan').onclick = scan;
+$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('log').textContent); $('bCopy').textContent = 'Copiato'; } catch { getSelection().selectAllChildren($('log')); $('bCopy').textContent = 'Selezionato'; } setTimeout(() => { $('bCopy').textContent = 'Copia'; }, 2000); };
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => { b.closest('.over').hidden = true; }; });
+$('bHist').onclick = () => {
+  const l = store.get('uscite', []).slice().reverse(), tot = l.reduce((a, x) => a + x.d, 0);
+  $('sum').textContent = l.length ? `${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}, ${(tot / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} km in tutto.` : 'Ancora nessuna uscita. La prima comparirà qui.';
+  $('list').replaceChildren(...l.map(x => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = new Date(x.date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' }); li.append(b); for (const s of [x.route, metri(x.d), mmss(x.t)]) { const e = document.createElement('span'); e.textContent = s; li.append(e); } return li; }));
+  $('hist').hidden = false;
+};
+for (const k of Object.keys(cfg)) { const e = $('s-' + k); if (!e) continue; e.value = cfg[k]; e.oninput = () => { cfg[k] = e.value; store.set('cfg', cfg); ui(); }; }
+saveRide(store.get('corrente', null)); // recupera un'uscita interrotta
+route = ROUTES.find(r => r.id === store.get('percorso', 'lago')) || ROUTES[0];
+addEventListener('resize', resize); setPal(); ui(); if (embedded) stat('Anteprima: qui puoi provare la demo.');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
