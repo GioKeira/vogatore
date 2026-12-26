@@ -19,13 +19,15 @@ button.main{background:var(--hot);color:var(--dark);font-weight:800;font-size:22
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1,h2,p{margin:0}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:center;gap:clamp(8px,3vw,40px);pointer-events:none}
+#top{position:fixed;inset:14px 14px auto;display:grid;justify-items:center;gap:10px;pointer-events:none}
+#hud,#hud2{display:flex;justify-content:center;gap:clamp(8px,3vw,40px);max-width:100%}
+#hud2{gap:8px;flex-wrap:wrap}#hud2 span{background:#34152fd9;border-radius:18px;padding:4px 16px;font-size:clamp(16px,2.2vw,21px);color:var(--soft)}#hud2 b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
 #hud div{background:#34152fd9;border-radius:22px;padding:8px clamp(12px,2.4vw,28px);text-align:center;flex:0 1 210px}
 #hud b{display:block;font-size:clamp(28px,6vw,60px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #hud span{font-size:clamp(14px,2vw,19px);color:var(--soft)}
-#bar{position:fixed;left:50%;transform:translateX(-50%);top:calc(28px + clamp(66px,12vw,104px));width:min(520px,80vw);height:10px;border-radius:5px;background:#34152f99;overflow:hidden}
+#bar{width:min(520px,80vw);height:10px;border-radius:5px;background:#34152f99;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--hot)}
-#say{position:fixed;left:50%;top:calc(52px + clamp(66px,12vw,104px));transform:translateX(-50%);width:max-content;max-width:88vw;background:#fff6ea;color:var(--dark);font-weight:700;font-size:clamp(18px,2.6vw,25px);padding:8px 24px;border-radius:24px;opacity:0;transition:opacity .5s;pointer-events:none;text-align:center}
+#say{position:fixed;left:50%;top:calc(104px + clamp(66px,12vw,104px));transform:translateX(-50%);width:max-content;max-width:88vw;background:#fff6ea;color:var(--dark);font-weight:700;font-size:clamp(18px,2.6vw,25px);padding:8px 24px;border-radius:24px;opacity:0;transition:opacity .5s;pointer-events:none;text-align:center}
 #say.on{opacity:1}
 #ctl{position:fixed;inset:auto 14px 14px;display:flex;justify-content:space-between;gap:10px;align-items:end;flex-wrap:wrap}
 #ctl button{background:#34152fe0}
@@ -81,9 +83,10 @@ h1,h2,p{margin:0}
 </div>
 
 <div id="ride" hidden>
-  <div id="hud"><div><b id="hT">0:00</b><span>tempo</span></div><div><b id="hD">0 m</b><span>distanza</span></div><div><b id="hS">0</b><span>colpi al minuto</span></div></div>
-  <div id="bar"><i></i></div>
-  <div id="ctl"><button id="bEnd">Fine</button>
+  <div id="top"><div id="hud"><div><b id="hT">0:00</b><span>tempo</span></div><div><b id="hD">0 m</b><span>distanza</span></div><div><b id="hS">0</b><span>colpi al minuto</span></div></div>
+  <div id="hud2"><span><b id="hN">0</b> colpi</span><span id="kK" hidden><b id="hK">0</b> kcal</span><span id="kP" hidden><b id="hP">0</b> battiti</span></div>
+  <div id="bar"><i></i></div></div>
+  <div id="ctl"><button id="bEnd">Fine</button><button id="bRe" class="main" style="background:var(--hot)" hidden>Ricollega</button>
     <div id="demo" hidden></div></div>
 </div>
 <div id="say" role="status"></div>
@@ -108,11 +111,11 @@ h1,h2,p{margin:0}
     <label>Colore maglia <input type="color" id="s-maglia"></label>
   </div>
   <label>Saluto all'arrivo <textarea id="s-saluto" rows="3" maxlength="300"></textarea></label>
-  <div class="row"><button class="main" id="bOk">Fatto</button><button id="bDiag">Prova collegamento</button></div></div></div>
+  <div class="row"><button class="main" id="bOk">Fatto</button><button id="bDiag">Prova collegamento</button><span>Versione 2</span></div></div></div>
 
 <div class="over" id="diag" hidden><div class="card" role="dialog" aria-labelledby="dH">
   <h2 id="dH">Prova collegamento</h2>
-  <p>Mostra tutto quello che il vogatore trasmette. Collega, rema per mezzo minuto, poi copia il testo.</p>
+  <p>Mostra tutto quello che il vogatore trasmette. Dopo un'uscita trovi già qui i dati dell'inizio: basta toccare Copia. Se il vogatore non si collega, tocca Cerca e rema per mezzo minuto.</p>
   <pre id="log" tabindex="0">Ancora niente.</pre>
   <div class="row"><button class="main" id="bScan">Cerca</button><button id="bCopy">Copia</button><button data-close>Chiudi</button></div></div></div>
 
@@ -144,31 +147,42 @@ function parseRower(v) {
   return o;
 }
 
-// Trasforma i dati grezzi in un'uscita: parte da zero, regge azzeramenti e valori ripetuti.
+// Trasforma i dati grezzi in un'uscita: parte da zero, regge azzeramenti, valori ripetuti e arretrati.
 class Tracker {
-  constructor() { Object.assign(this, { dist: 0, strokes: 0, time: 0, spm: 0, speed: 0, watt: null, lastMove: -1e9, prev: {}, rate: 0, pace: 0, tD: 0 }); }
+  constructor(base) {
+    Object.assign(this, { dist: 0, strokes: 0, kcal: 0, time: 0, spm: 0, beat: 0, speed: 0, watt: null, hr: 0, lastMove: -1e9, prev: {}, rate: 0, pace: 0, tD: 0, seen: 0, hits: [] });
+    // base: ultimo stato del monitor prima di "Rema", cosi il primo colpo conta subito
+    if (base) { this.prev = { ...base.d }; this.tD = base.t; this.rate = base.d.spm || 0; this.pace = base.d.pace || 0; this.seen = 1; }
+  }
   feed(d, t) {
     const p = this.prev; let moved = false;
-    for (const k of ['dist', 'strokes']) {
-      if (d[k] == null) continue;
+    for (const k of ['dist', 'strokes', 'kcal']) {
+      if (d[k] == null || (k === 'kcal' && d[k] === 65535)) continue;
       if (p[k] != null) {
         const max = Math.max(60, (t - this.tD) * 8), dx = d[k] >= p[k] ? d[k] - p[k] : d[k];
-        if (dx > 0 && dx <= max) { this[k] += dx; moved = true; }
+        if (dx > 0 && dx <= max) { this[k] += dx; if (k !== 'kcal') moved = true; if (k === 'strokes') this.hit(dx, t); }
       }
       p[k] = d[k];
     }
-    this.tD = t;
+    // in partenza alcuni monitor aggiornano ritmo o potenza prima di contare
+    if (this.seen && !this.dist && !this.strokes && [['spm', 'rate'], ['pace', 'pace'], ['watt', 'watt']].some(([k, o]) => d[k] > 0 && d[k] !== this[o])) moved = true;
+    this.seen = 1; this.tD = t;
     if (d.spm != null) this.rate = d.spm;
     if (d.pace != null) this.pace = d.pace;
     if (d.watt != null) this.watt = d.watt;
+    if (d.hr != null) this.hr = d.hr;
     if (p.dist == null && p.strokes == null && (d.spm > 0 || d.pace > 0)) moved = true;
     if (moved) this.lastMove = t;
     this.live(t);
   }
+  hit(dx, t) { const l = this.hits.at(-1); if (l && t - l.t > 8) this.hits = []; this.hits.push({ t, n: this.strokes, burst: dx > 2 }); if (dx > 2) this.hits = this.hits.slice(-1); this.hits = this.hits.slice(-5); }
+  own() { const a = this.hits[0], b = this.hits.at(-1); if (this.hits.length < 3) return 0; const x = (b.n - a.n) / (b.t - a.t) * 60; return x >= 8 && x <= 45 ? x : 0; }
   live(t) {
-    const on = t - this.lastMove < 4;
-    this.spm = on ? this.rate : 0;
-    this.speed = !on ? 0 : this.pace > 40 && this.pace < 2000 ? 500 / this.pace : this.rate * .1;
+    const on = t - this.lastMove < 4, own = this.own(), ok = this.rate > 0 && this.rate <= 45;
+    // il ritmo del monitor vale se e' credibile e non smentito dai colpi contati
+    const x = ok && (!own || Math.abs(this.rate - own) < own * .35) ? this.rate : own;
+    this.spm = on ? x : 0; this.beat = on ? x || 20 : 0;
+    this.speed = !on ? 0 : this.pace > 40 && this.pace < 2000 ? Math.min(5, 500 / this.pace) : this.beat * .1;
     return on;
   }
   tick(dt, t) {
@@ -425,7 +439,8 @@ function step(dt, t) {
   let rate = 0, sp = 0;
   if (ride) {
     if (ride.demo) sim(dt, t);
-    ride.k.tick(dt, t); rate = ride.k.spm; sp = ride.k.speed;
+    ride.k.tick(dt, t); rate = ride.k.beat; sp = ride.k.speed; if (ride.k.strokes - vis.n > 1.5) vis.n = ride.k.strokes - 1;
+    if (!ride.demo) $('bRe').hidden = linked && t - lastPkt < 10;
     const miss = ride.k.dist - vis.d; if (miss > 60) vis.d = ride.k.dist - 5; else vis.d += Math.max(0, vis.v + clamp(miss * .4, -vis.v, 1.5)) * dt;
     hud(); if (route.len && ride.k.dist >= route.len) finish(true);
     if (ride && t - ride.saved > 8) { ride.saved = t; if (!ride.demo) store.set('corrente', record()); }
@@ -449,17 +464,20 @@ function setPal() { pal = PALS[route.pal]; makeSprites(); resize(); }
 
 /* ---------- uscita ---------- */
 let sayT; function say(s) { $('say').textContent = s; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 4500); }
-function hud() { const k = ride.k; $('hT').textContent = mmss(k.time); $('hD').textContent = metri(k.dist); $('hS').textContent = Math.round(k.spm); $('bar').firstElementChild.style.width = route.len ? clamp(k.dist / route.len, 0, 1) * 100 + '%' : 0; }
+function hud() { const k = ride.k; $('hT').textContent = mmss(k.time); $('hD').textContent = metri(k.dist); $('hS').textContent = Math.round(k.spm); $('hN').textContent = k.strokes; $('hK').textContent = k.kcal; $('hP').textContent = k.hr; $('kK').hidden = k.prev.kcal == null; $('kP').hidden = !(k.hr > 0);
+  $('bar').firstElementChild.style.width = route.len ? clamp(k.dist / route.len, 0, 1) * 100 + '%' : 0; }
 let lock = null; const wake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch {} };
 document.addEventListener('visibilitychange', () => { if (ride && document.visibilityState === 'visible') wake(); });
 function start(demo) {
-  ride = { demo, k: new Tracker(), s0: 0, saved: now(), date: Date.now(), eff: 1, sd: 0, ss: 0, ph: 0, next: 0 };
+  rideLog = demo ? rideLog : [];
+  lastPkt = now(); $('bRe').hidden = true;
+  ride = { demo, k: new Tracker(demo ? null : base), t0: now(), s0: 0, saved: now(), date: Date.now(), eff: 1, sd: 0, ss: 0, ph: 0, next: 0 };
   Object.assign(vis, { d: 0, n: 0, said: {}, rings: [] });
   $('home').hidden = true; $('ride').hidden = false; $('demo').hidden = !demo; $('bar').hidden = !route.len; pressDemo(); wake();
   if (!demo) { try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {} }
   say(demo ? 'Demo: scegli il ritmo qui sotto' : 'Quando vuoi, rema!');
 }
-const record = () => ({ date: ride.date, route: route.nome, d: Math.round(ride.k.dist), t: Math.round(ride.k.time), s: ride.k.strokes });
+const record = () => ({ date: ride.date, route: route.nome, d: Math.round(ride.k.dist), t: Math.round(ride.k.time), s: ride.k.strokes, k: ride.k.prev.kcal == null ? null : ride.k.kcal });
 function saveRide(r) { const l = store.get('uscite', []); if (r && r.d >= 20 && !l.some(x => x.date === r.date)) { l.push(r); store.set('uscite', l.slice(-500)); } store.set('corrente', null); }
 let coast = false;
 function finish(done) {
@@ -467,7 +485,7 @@ function finish(done) {
   $('ride').hidden = true; lock?.release?.().catch(() => {}); lock = null;
   if (r.d < 20) return home();
   $('eH').textContent = done ? 'Arrivata!' : 'Bella uscita!'; $('msg').textContent = cfg.saluto;
-  $('eN').replaceChildren(...[[metri(r.d), 'distanza'], [mmss(r.t), 'tempo'], [r.t ? Math.round(r.s / r.t * 60) : 0, 'colpi al minuto']].map(([a, b]) => { const e = document.createElement('div'), n = document.createElement('b'); n.textContent = a; e.append(n, b); return e; }));
+  $('eN').replaceChildren(...[[metri(r.d), 'distanza'], [mmss(r.t), 'tempo'], [r.t ? Math.round(r.s / r.t * 60) : 0, 'colpi al minuto'], [r.s, 'colpi'], ...(r.k == null ? [] : [[r.k, 'kcal']])].map(([a, b]) => { const e = document.createElement('div'), n = document.createElement('b'); n.textContent = a; e.append(n, b); return e; }));
   $('eR').textContent = demo ? 'Era una demo: questa uscita non viene salvata.' : old.length && r.d > Math.max(...old.map(x => x.d)) ? 'È la tua uscita più lunga finora.' : 'Uscita salvata sul tablet.';
   if (done) say('Eccoti al pontile!');
   setTimeout(() => { $('end').hidden = false; $('bAgain').focus(); }, done ? 3600 : 0);
@@ -478,7 +496,7 @@ function home() { coast = false; $('end').hidden = true; $('home').hidden = fals
 const EFF = [['Ferma', 0, 0], ['Piano', 19, 2], ['Allegra', 24, 2.8], ['Forte', 29, 3.5]];
 function sim(dt, t) {
   const [, spm, v] = EFF[ride.eff]; ride.sd += v * dt; ride.ph += spm / 60 * dt; if (ride.ph >= 1) { ride.ph -= 1; ride.ss++; }
-  if (t > ride.next) { ride.next = t + .5; ride.k.feed({ spm, strokes: ride.ss, dist: Math.floor(ride.sd), pace: v ? Math.round(500 / v) : 0 }, t); }
+  if (t > ride.next) { ride.next = t + .5; ride.k.feed({ spm, strokes: ride.ss, dist: Math.floor(ride.sd), pace: v ? Math.round(500 / v) : 0, kcal: Math.floor(ride.sd * .055) }, t); }
 }
 EFF.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { ride.eff = i; pressDemo(); }; $('demo').append(b); });
 { const b = document.createElement('button'); b.textContent = 'Avanti 100 m'; b.onclick = () => { ride.k.dist += 100; }; $('demo').append(b); }
@@ -487,34 +505,55 @@ const pressDemo = () => [...$('demo').children].forEach((b, i) => { if (i < 4) b
 /* ---------- Bluetooth ---------- */
 const FTMS = 0x1826, ROWER = 0x2ad1, CTRL = 0x2ad9;
 const EXTRA = [FTMS, 0x180a, 0x180d, 0x180f, 0x1816, 0x1818, 0xfff0, 0xffe0, 0xfee0, 0xfee7, '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'ce060000-43e5-11e4-916c-0800200c9a66'];
-let dev = null, linked = false;
+let dev = null, linked = false, gen = 0, base = null, lastPkt = 0, rideLog = [];
+const hooked = new WeakSet(), pause = ms => new Promise(r => setTimeout(r, ms));
 const stat = s => { $('stat').textContent = s; };
 const embedded = window.top !== window;
 const noBT = () => embedded ? 'Questa è l\'anteprima: il Bluetooth funziona solo dalla pagina sul tuo indirizzo. Qui c\'è la demo.' : !navigator.bluetooth ? 'Questo browser non ha il Bluetooth. Apri la pagina con Chrome su Android.' : '';
 const why = e => e.name === 'NotFoundError' ? 'Nessun vogatore scelto. Dai due colpi per svegliarlo, chiudi le altre app collegate e riprova.' : e.name === 'SecurityError' ? 'Il browser blocca il Bluetooth su questa pagina.' : 'Collegamento non riuscito. Avvicina il tablet, dai due colpi e riprova.';
-function onRower(e) { const d = parseRower(e.target.value); if (ride && !ride.demo) ride.k.feed(d, now()); }
-async function link() {
-  const g = await dev.gatt.connect(); let s;
-  try { s = await g.getPrimaryService(FTMS); } catch { throw Object.assign(new Error(), { name: 'NoFTMS' }); }
-  const ch = await s.getCharacteristic(ROWER); ch.oncharacteristicvaluechanged = onRower; await ch.startNotifications();
-  try { const k = await s.getCharacteristic(CTRL); await k.startNotifications(); await k.writeValueWithResponse(Uint8Array.of(0)); await k.writeValueWithResponse(Uint8Array.of(7)); } catch {} // alcuni monitor trasmettono solo dopo "inizia"
-  linked = true; ui();
+function onRower(e) {
+  const v = e.target.value, d = parseRower(v), t = now(); lastPkt = t; base = { d: { ...base?.d, ...d }, t };
+  if (!ride || ride.demo) return;
+  ride.k.feed(d, t); if (t - ride.t0 < 90) rideLog.push((t - ride.t0).toFixed(1) + 's ' + hex(v) + ' ' + JSON.stringify(d));
 }
-async function retry() {
-  linked = false; ui(); if (ride && !ride.demo) say('Segnale perso, mi ricollego');
-  for (let i = 0; i < 12 && dev; i++) { await new Promise(r => setTimeout(r, Math.min(1000 * (i + 1), 5000))); try { await link(); if (ride && !ride.demo) say('Di nuovo collegata'); return; } catch {} }
-  if (ride && !ride.demo) say('Non trovo il vogatore. Tocca Fine: l\'uscita è salva.'); stat('Vogatore non trovato. Tocca Collega.');
+async function link(d, id) { // si arrende dopo 10 s: dopo uno spegnimento Android puo restare appeso
+  let tm; const late = new Promise((_, no) => { tm = setTimeout(() => no(Object.assign(new Error(), { name: 'Timeout' })), 10000); });
+  const run = async () => {
+    const g = await d.gatt.connect(); let s;
+    try { s = await g.getPrimaryService(FTMS); } catch (e) { throw e.name === 'NotFoundError' ? Object.assign(new Error(), { name: 'NoFTMS' }) : e; }
+    const ch = await s.getCharacteristic(ROWER); ch.oncharacteristicvaluechanged = onRower; await ch.startNotifications();
+    try { const k = await s.getCharacteristic(CTRL); await k.startNotifications(); await k.writeValueWithResponse(Uint8Array.of(0)); await k.writeValueWithResponse(Uint8Array.of(7)); } catch {} // alcuni monitor trasmettono solo dopo "inizia"
+  };
+  const job = run(); job.catch(() => {});
+  try { await Promise.race([job, late]); } catch (e) { if (id === gen) try { d.gatt.disconnect(); } catch {} throw e; } finally { clearTimeout(tm); }
+  if (id !== gen) return; linked = true; lastPkt = now(); ui();
+}
+const rowing = () => ride && !ride.demo;
+async function retry(d) {
+  const id = ++gen; linked = false; ui(); stat('Segnale perso, mi ricollego…'); if (rowing()) say('Segnale perso, mi ricollego');
+  for (let i = 0; id === gen && (rowing() || i < 15); i++) {
+    await pause(i ? 2500 : 1000); if (id !== gen) return;
+    let on = true; try { on = await navigator.bluetooth.getAvailability(); } catch {}
+    if (!on) { if (rowing()) say('Bluetooth spento: riaccendilo'); stat('Bluetooth spento: riaccendilo.'); continue; }
+    try { await link(d, id); if (rowing()) say('Di nuovo collegata!'); return; } catch {}
+    if (i === 3 && rowing()) say('Se non torna, tocca Ricollega');
+  }
+  if (id === gen) stat('Vogatore non trovato. Tocca Collega.');
 }
 async function connect() {
   const no = noBT(); if (no) return stat(no);
-  $('go').disabled = true;
+  const tell = m => { stat(m); if (rowing()) say(m); }; $('go').disabled = $('bRe').disabled = true;
+  const old = dev;
   try {
     stat('Scegli il vogatore dalla lista.');
     const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }], optionalServices: EXTRA });
-    if (dev !== d) d.addEventListener('gattserverdisconnected', () => { if (dev === d && linked) retry(); });
-    dev = d; stat('Mi collego…'); await link();
-  } catch (e) { stat(e.name === 'NoFTMS' ? 'Collegato, ma parla un\'altra lingua. Vai in Personalizza, poi Prova collegamento.' : why(e)); }
-  $('go').disabled = false;
+    const id = ++gen; linked = false; dev = d; if (old && old !== d) try { old.gatt.disconnect(); } catch {}
+    if (!hooked.has(d)) { hooked.add(d); d.addEventListener('gattserverdisconnected', () => { if (dev === d && linked) retry(d); }); }
+    tell('Mi collego…');
+    try { await link(d, id); } catch (e) { if (e.name === 'NoFTMS') throw e; await pause(1200); await link(d, id); }
+    if (rowing()) say('Di nuovo collegata!');
+  } catch (e) { tell(e.name === 'NoFTMS' ? 'Collegato, ma parla un\'altra lingua. Vai in Personalizza, poi Prova collegamento.' : why(e)); }
+  $('go').disabled = $('bRe').disabled = false;
 }
 /* prova collegamento: elenca tutto e registra i dati grezzi */
 let logs = []; const log = s => { logs.push(s); if (logs.length > 600) logs.splice(300, 1); $('log').textContent = logs.join('\n'); $('log').scrollTop = 1e9; };
@@ -523,7 +562,7 @@ async function scan() {
   logs = []; const no = noBT(); if (no) return log(no);
   try {
     const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: EXTRA }); log('Dispositivo: ' + (d.name || 'senza nome'));
-    const old = dev; dev = null; linked = false; if (old && old !== d) old.gatt.disconnect(); ui();
+    const old = dev; gen++; dev = null; linked = false; if (old && old !== d) old.gatt.disconnect(); ui();
     const g = await d.gatt.connect(), t0 = now(), ss = await g.getPrimaryServices(); log('Servizi leggibili: ' + ss.length);
     for (const s of ss) {
       log('Servizio ' + s.uuid);
@@ -550,13 +589,13 @@ ROUTES.forEach(r => { const b = document.createElement('button'), n = document.c
 $('go').onclick = () => linked ? start(false) : connect();
 $('bDemo').onclick = () => start(true); $('bEnd').onclick = () => finish(false); $('bAgain').onclick = home;
 $('bSet').onclick = () => { $('set').hidden = false; }; $('bOk').onclick = () => { $('set').hidden = true; ui(); };
-$('bDiag').onclick = () => { $('set').hidden = true; $('diag').hidden = false; }; $('bScan').onclick = scan;
+$('bDiag').onclick = () => { if (rideLog.length) { logs = ['Ultima uscita, primi 90 secondi (0 = tocco su Rema)', ...rideLog]; $('log').textContent = logs.join('\n'); } $('set').hidden = true; $('diag').hidden = false; }; $('bScan').onclick = scan; $('bRe').onclick = connect;
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('log').textContent); $('bCopy').textContent = 'Copiato'; } catch { getSelection().selectAllChildren($('log')); $('bCopy').textContent = 'Selezionato'; } setTimeout(() => { $('bCopy').textContent = 'Copia'; }, 2000); };
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => { b.closest('.over').hidden = true; }; });
 $('bHist').onclick = () => {
   const l = store.get('uscite', []).slice().reverse(), tot = l.reduce((a, x) => a + x.d, 0);
   $('sum').textContent = l.length ? `${l.length} ${l.length === 1 ? 'uscita' : 'uscite'}, ${(tot / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} km in tutto.` : 'Ancora nessuna uscita. La prima comparirà qui.';
-  $('list').replaceChildren(...l.map(x => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = new Date(x.date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' }); li.append(b); for (const s of [x.route, metri(x.d), mmss(x.t)]) { const e = document.createElement('span'); e.textContent = s; li.append(e); } return li; }));
+  $('list').replaceChildren(...l.map(x => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = new Date(x.date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' }); li.append(b); for (const s of [x.route, metri(x.d), mmss(x.t), ...(x.k == null ? [] : [x.k + ' kcal'])]) { const e = document.createElement('span'); e.textContent = s; li.append(e); } return li; }));
   $('hist').hidden = false;
 };
 for (const k of Object.keys(cfg)) { const e = $('s-' + k); if (!e) continue; e.value = cfg[k]; e.oninput = () => { cfg[k] = e.value; store.set('cfg', cfg); ui(); }; }
